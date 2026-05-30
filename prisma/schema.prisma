@@ -1,0 +1,162 @@
+// Set Master — cloud-ready schema (SQLite local dev; switch provider to postgresql for hosted).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum MasterSetKind {
+  set
+  pokemon
+  promo_group
+  custom
+}
+
+enum WantListSource {
+  manual
+  bulk_missing
+  import
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ownedCards  OwnedCard[]
+  masterSets  MasterSet[]
+  wantItems   WantListItem[]
+}
+
+model CatalogRelease {
+  id         String   @id @default(cuid())
+  version    String
+  source     String
+  setId      String?
+  entryCount Int
+  checksum   String
+  seededAt   DateTime @default(now())
+}
+
+model CatalogSet {
+  id           String    @id
+  name         String
+  seriesName   String?
+  releaseDate  DateTime?
+  logoUrl      String?
+  symbolUrl    String?
+  officialCount Int?
+  totalCount   Int?
+  createdAt    DateTime  @default(now())
+
+  cards CardCatalogItem[]
+}
+
+model CardCatalogItem {
+  id           String    @id @default(cuid())
+  externalId   String    @unique
+  name         String
+  setId        String
+  setName      String
+  cardNumber   String
+  localId      String?
+  rarity       String?
+  artist       String?
+  types        String?
+  dexIds       String?
+  imageUrl     String?
+  variantKey   String    @default("standard")
+  variantLabel String    @default("Standard")
+  releaseDate  DateTime?
+  rawMetadata  Json?
+
+  set CatalogSet @relation(fields: [setId], references: [id], onDelete: Cascade)
+
+  ownedCards OwnedCard[]
+  targets    MasterSetTarget[]
+  wantItems  WantListItem[]
+
+  @@unique([setId, cardNumber, variantKey])
+  @@index([setId])
+  @@index([name])
+}
+
+model OwnedCard {
+  id              String   @id @default(cuid())
+  userId          String
+  catalogCardId   String
+  quantity        Int      @default(1)
+  condition       String?
+  isGraded        Boolean  @default(false)
+  gradingCompany  String?
+  grade           String?
+  notes           String?
+  location        String?
+  purchasePrice   Decimal?
+  estimatedValue  Decimal?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  catalogCard CardCatalogItem @relation(fields: [catalogCardId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, catalogCardId])
+  @@index([userId])
+}
+
+model MasterSet {
+  id           String         @id @default(cuid())
+  userId       String
+  name         String
+  kind         MasterSetKind  @default(set)
+  catalogSetId String?
+  scopeJson    Json
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targets MasterSetTarget[]
+  wants   WantListItem[]
+
+  @@index([userId])
+  @@index([userId, catalogSetId])
+}
+
+model MasterSetTarget {
+  id             String  @id @default(cuid())
+  masterSetId    String
+  catalogCardId  String
+  variantKey     String?
+  sortOrder      Int
+  isRequired     Boolean @default(true)
+
+  masterSet   MasterSet       @relation(fields: [masterSetId], references: [id], onDelete: Cascade)
+  catalogCard CardCatalogItem @relation(fields: [catalogCardId], references: [id], onDelete: Cascade)
+
+  @@unique([masterSetId, catalogCardId])
+  @@index([masterSetId])
+}
+
+model WantListItem {
+  id            String         @id @default(cuid())
+  userId        String
+  catalogCardId String
+  masterSetId   String?
+  source        WantListSource @default(manual)
+  priority      Int            @default(0)
+  notes         String?
+  createdAt     DateTime       @default(now())
+
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  catalogCard CardCatalogItem @relation(fields: [catalogCardId], references: [id], onDelete: Cascade)
+  masterSet   MasterSet?      @relation(fields: [masterSetId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, catalogCardId, masterSetId])
+  @@index([userId])
+}

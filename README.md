@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Set Master
 
-## Getting Started
+Binder-style Pokémon master set chase tracker — focused on what you own, what's missing, and what to target next.
 
-First, run the development server:
+**Not** a portfolio tracker, spreadsheet, or marketplace.
 
-```bash
+## Stack
+
+- Next.js App Router + TypeScript
+- Prisma (SQLite local dev; schema is PostgreSQL-ready)
+- TCGdex API for protected catalog snapshots
+
+## Quick start
+
+```powershell
+cd c:\set-master
+npm install
+npm run setup
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Setup steps
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | Purpose |
+|---------|---------|
+| `npm run db:push` | Apply Prisma schema |
+| `npm run db:seed` | Create demo user |
+| `npm run catalog:fetch` | Load Scarlet & Violet 151 (`sv03.5`) from TCGdex |
+| `npm run catalog:fetch -- sv03.5` | Fetch a specific set ID |
 
-## Learn More
+## Core flow
 
-To learn more about Next.js, take a look at the following resources:
+1. **Sets** — browse the SV 151 catalog (read-only reference)
+2. **Mark owned** — tap cards you have in your binder
+3. **Create master set** — turns every catalog card into a checklist slot
+4. **Bulk want missing** — add all missing slots to your want list
+5. **Export** — download portable JSON of your collection data
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Routes
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `/` — chase dashboard
+- `/sets` — catalog sets
+- `/sets/[id]` — binder grid for a set
+- `/master-sets` — your chase targets
+- `/master-sets/[id]` — master set binder with completion
+- `/my-cards` — owned inventory
+- `/want-list` — wanted cards
+- `/export` — JSON backup
 
-## Deploy on Vercel
+## Cloud-ready design
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- All user data is scoped by `userId` (stub demo user for now)
+- Catalog is protected reference — user actions never mutate it
+- Export portability is first-class
+- Pricing fields exist on owned cards but are not central to the UI
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Environment
+
+```env
+DATABASE_URL="file:./dev.db"
+# Optional: pin stub user after seed
+# STUB_USER_ID="..."
+```
+
+## Data source
+
+Initial catalog: [TCGdex](https://tcgdex.dev/) — Scarlet & Violet 151 (`sv03.5`).
+
+Prepared for future Pikachu / cross-set master sets via `MasterSetKind` and `scopeJson`.
